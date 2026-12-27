@@ -65,7 +65,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .sh{font-size:15px;margin:16px 0 6px}
 .sr{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}.sr b{color:var(--acc)}
 [hidden]{display:none!important}
-#pv{display:none}
+#printsheet{display:none}
 #cb{position:fixed;z-index:60;overflow:auto;background:var(--card);border:1px solid var(--acc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-overflow-scrolling:touch}
 #cb .o{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:16px}
 #cb .o small{color:var(--mut);font-size:12px;align-self:center}
@@ -78,10 +78,10 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .mb label{margin-bottom:10px}.mb p{margin:0 0 10px}.mb input{width:100%}
 .mb textarea{width:100%;height:280px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;font:14px/1.45 ui-monospace,Consolas,monospace;resize:vertical;margin-bottom:10px}
 @media print{html,body{background:#fff!important;color:#000!important}.wrap,#sm{display:none!important}
-#pv{display:block;color:#000;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#pv h2{font-size:18px;margin:0 0 12px}#pv h3{font-size:14px;margin:14px 0 6px}
-#pv table{width:100%;border-collapse:collapse}#pv th,#pv td{border:1px solid #888;padding:4px 6px;text-align:left}
-#pv .n{text-align:right}#pv .t td{font-weight:700}#pv .pb{page-break-inside:avoid}#pv .pt{font-size:16px;font-weight:700;margin-top:14px}}
+#printsheet{display:block;color:#000;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#printsheet h2{font-size:18px;margin:0 0 12px}#printsheet h3{font-size:14px;margin:14px 0 6px}
+#printsheet table{width:100%;border-collapse:collapse}#printsheet th,#printsheet td{border:1px solid #888;padding:4px 6px;text-align:left}
+#printsheet .n{text-align:right}#printsheet .t td{font-weight:700}#printsheet .pb{page-break-inside:avoid}#printsheet .pt{font-size:16px;font-weight:700;margin-top:14px}}
 </style>
 </head>
 <body>
@@ -99,7 +99,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 <section class="card" id="ord" hidden></section>
 <p class="note" id="msg">Dữ liệu lưu thẳng vào Google Sheets, mọi người mở cùng đường link sẽ thấy dữ liệu của nhau (cập nhật sau vài giây). Giá nhập theo nghìn đồng/kg (ví dụ 120 = 120.000 đ), thành tiền = số kg × giá × đơn vị cố định. Nhấn Enter để nhảy ô, Enter ở ô Giá của dòng cuối để thêm dòng mới.</p>
 </div>
-<div id="pv"></div>
+<div id="printsheet"></div>
 <div id="sm" hidden><div class="mb"><h3 style="margin:0 0 8px">Nội dung để gửi Zalo</h3><textarea id="sx" readonly></textarea><div class="act"><button id="sc">Sao chép</button><span id="ss" class="note"></span><button id="sclose" style="margin-left:auto">Đóng</button></div></div></div>
 <div id="setup" hidden><div class="mb"><h3 style="margin:0 0 8px">Kết nối dữ liệu</h3><div id="cs" class="msgbox" hidden></div><p class="note">Dán địa chỉ API (kết thúc bằng /exec) và mã PIN ở tab “Cài đặt” trong Google Sheet của bạn.</p><label>Địa chỉ API<input id="cu" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label><label>Mã PIN<input id="cp2" type="password" inputmode="numeric" autocomplete="off"></label><div class="act"><button id="cok">Kết nối</button><button id="cclose" hidden>Đóng</button></div></div></div>
 <datalist id="dl"></datalist><datalist id="names"></datalist>
@@ -436,7 +436,7 @@ function buildPV(){
   if(G.length)h+=`<div class="pb"><h3>TỔNG HỢP HÀNG CẦN MUA</h3><table><tr><th>#</th><th>Loại</th><th class="n">Số kg</th></tr>${sumMap().map(([n,k],i)=>`<tr><td>${i+1}</td><td>${esc(n)}</td><td class="n">${fk(k)}</td></tr>`).join("")}<tr class="t"><td colspan="2">Tổng</td><td class="n">${fk(okg(day))}</td></tr></table></div>`;
   else h+="<p>Chưa có đơn nào.</p>";
  }
- $("#pv").innerHTML=h;
+ $("#printsheet").innerHTML=h;
 }
 function doPrint(){buildPV();try{window.print()}catch(e){$("#msg").textContent="Không in được, hãy bấm Ctrl + P"}}
 window.addEventListener("beforeprint",buildPV);
