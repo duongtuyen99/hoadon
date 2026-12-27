@@ -66,6 +66,10 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .sr{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}.sr b{color:var(--acc)}
 [hidden]{display:none!important}
 #pv{display:none}
+#cb{position:fixed;z-index:60;overflow:auto;background:var(--card);border:1px solid var(--acc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-overflow-scrolling:touch}
+#cb .o{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:16px}
+#cb .o small{color:var(--mut);font-size:12px;align-self:center}
+#cb .o:active{background:var(--acc2)}
 .msgbox{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;line-height:1.4;border:1px solid var(--warn);color:var(--warn);background:var(--bg)}
 .msgbox.ok{border-color:var(--ok);color:var(--ok)}
 #setup{align-items:flex-start;overflow:auto}#setup .mb{margin-top:8px}
@@ -132,7 +136,8 @@ function units(){
  for(const d in ord)for(const r of ord[d].r)add(r.h);
  return[...HOTELS,...[...x].sort((a,b)=>a.localeCompare(b,"vi"))];
 }
-const hopts=v=>{const L=units();if(v&&!L.includes(v))L.push(v);return`<option value="">Chọn khách sạn…</option>`+L.map(h=>`<option${h===v?" selected":""} value="${esc(h)}">${esc(h)}</option>`).join("")+`<option value="__new__">＋ Thêm đơn vị mới…</option>`};
+const hopts=(v,ph)=>{const L=units();if(v&&!L.includes(v))L.push(v);return`<option value="">${ph||"Chọn khách sạn…"}</option>`+L.map(h=>`<option${h===v?" selected":""} value="${esc(h)}">${esc(h)}</option>`).join("")+`<option value="__new__">＋ Thêm đơn vị mới…</option>`};
+function syncH(el,v,a){if(!el||el===a||el.value===v)return;if(el.tagName==="SELECT"&&v&&![...el.options].some(o=>o.value===v))el.innerHTML=hopts(v,el.dataset.ph);el.value=v}
 const byH=ds=>{const m={};for(const d of ds)for(const r of rows(d)){const a=amt(r);if(a){const h=r.h||"Chưa chọn";m[h]=(m[h]||0)+a}}return m};
 const showBy=m=>Object.entries(m).map(([h,a])=>`${esc(h)}: <b>${fmt(a)}</b>`).join(" · ");
 function err(e){$("#st").textContent="Chưa lưu được, kiểm tra kết nối";$("#msg").textContent="Lỗi: "+((e&&e.message)||e)}
@@ -151,7 +156,7 @@ function renderCal(){saveCache();
  if(tab==="ord"){let q=0;for(let d=1;d<=31;d++)q+=okg(d);$("#omt").textContent=fk(q)}
  else{$("#mt").textContent=fmt(monthTotal());const mb=showBy(byH(Array.from({length:31},(_,i)=>i+1)));$("#mby").innerHTML=mb?"Tổng tháng theo khách sạn: "+mb:""}
 }
-const rowHTML=(x,i)=>`<div class="r" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" list="dl" placeholder="Loại hàng" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><input class="p" inputmode="decimal" placeholder="Giá (nghìn)" value="${esc(x.p)}"><span class="a"></span><button class="x" title="Xóa dòng">×</button></div>`;
+const rowHTML=(x,i)=>`<div class="r" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><input class="p" inputmode="decimal" placeholder="Giá (nghìn)" value="${esc(x.p)}"><span class="a"></span><button class="x" title="Xóa dòng">×</button></div>`;
 const invHTML=(g,i)=>`<div class="inv" data-v="${esc(g.v)}"><div class="ih"><b>Hóa đơn ${i+1}</b><label>Khách sạn<select class="h">${hopts(g.h)}</select></label><label>Số HĐ (nếu có)<input class="q" placeholder="VD: 0123" value="${esc(g.q)}"></label><div class="it">SL <span class="ic">0</span>/20 · <b class="ia">0</b> đ</div><button class="cpi">Sao chép HĐ</button><button class="xi">Xóa HĐ</button></div>
 <div class="hd"><span>#</span><span>Loại</span><span>Số kg</span><span>Giá (nghìn đ/kg)</span><span style="text-align:right">Thành tiền</span><span></span></div>
 <div class="rws">${g.rows.map(rowHTML).join("")}</div><button class="addr">+ Thêm dòng</button></div>`;
@@ -185,7 +190,7 @@ function refresh(){
  const have=inv?[...inv.children].map(b=>b.dataset.v+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id).join(",")).join("|"):"";
  if(want&&want===have){
   for(const b of inv.children){const g=G.find(z=>z.v===b.dataset.v);
-   for(const f of["h","q"]){const el=b.querySelector("."+f);if(el!==a&&el.value!==g[f])el.value=g[f]}
+   for(const f of["h","q"]){const el=b.querySelector("."+f);if(f==="h")syncH(el,g.h,a);else if(el!==a&&el.value!==g.q)el.value=g.q}
    b.querySelectorAll(".r").forEach(e=>{const r=g.rows.find(z=>z.id===e.dataset.id);for(const f of["n","k","p"]){const el=e.querySelector("."+f);if(el!==a&&el.value!==r[f]){el.value=r[f];if(f==="n")el.classList.toggle("off",!!r.n&&!NAME.has(r.n))}}});
   }
   const dn=$("#dn");if(dn)dn.checked=!!getDay(day).x;upd();
@@ -261,8 +266,6 @@ $("#day").addEventListener("keydown",e=>{
  else if(c==="k")row.querySelector(".p").focus();
  else{const nx=row.nextElementSibling;if(nx)nx.querySelector(".n").focus();else addRowTo(box.dataset.v,true)}
 });
-$("#day").addEventListener("focusin",e=>{const t=e.target;if(t.classList&&t.classList.contains("n")&&t.value){t.dataset.old=t.value;t.placeholder=t.value;t.value=""}});
-$("#day").addEventListener("focusout",e=>{const t=e.target;if(t.classList&&t.classList.contains("n")&&t.dataset.old!==undefined){if(t.value==="")t.value=t.dataset.old;delete t.dataset.old;t.placeholder="Loại hàng"}});
 let tab="inv",ord={};
 const fk=n=>(Math.round(n*100)/100).toLocaleString("vi-VN");
 const orows=d=>ord[d]?ord[d].r:[];
@@ -275,8 +278,8 @@ function persistO(d,r){const mm=ym;clearTimeout(dirty.get(r.id));dirty.set(r.id,
 function dropO(r){const o=getOD(day),i=o.r.indexOf(r);if(i>=0)o.r.splice(i,1);clearTimeout(dirty.get(r.id));dirty.delete(r.id);if(r.s)run("deleteOrder",r.id)}
 let nameSet=new Set();
 function fillNames(){$("#names").innerHTML=units().map(n=>`<option value="${esc(n)}"></option>`).join("")}
-const orowHTML=(x,i)=>`<div class="r o" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" list="dl" placeholder="Loại hàng" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><button class="x" title="Xóa dòng">×</button></div>`;
-const oinvHTML=(g,i)=>`<div class="inv" data-v="${esc(g.v)}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<input class="h" list="names" placeholder="Tên người đặt" value="${esc(g.h)}"></label><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
+const orowHTML=(x,i)=>`<div class="r o" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><button class="x" title="Xóa dòng">×</button></div>`;
+const oinvHTML=(g,i)=>`<div class="inv" data-v="${esc(g.v)}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<select class="h" data-ph="Chọn đơn vị đặt mua…">${hopts(g.h,"Chọn đơn vị đặt mua…")}</select></label><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
 <div class="hd o"><span>#</span><span>Loại</span><span>Số kg</span><span></span></div>
 <div class="rws">${g.rows.map(orowHTML).join("")}</div><button class="addr">+ Thêm dòng</button></div>`;
 function renderOrd(){
@@ -316,7 +319,7 @@ function refreshO(){
  const want=G.map(g=>g.v+":"+g.rows.map(r=>r.id).join(",")).join("|");
  const have=inv?[...inv.children].map(b=>b.dataset.v+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id).join(",")).join("|"):"";
  if(want&&want===have){
-  for(const b of inv.children){const g=G.find(z=>z.v===b.dataset.v),el=b.querySelector(".h");if(el!==a&&el.value!==g.h)el.value=g.h;
+  for(const b of inv.children){const g=G.find(z=>z.v===b.dataset.v),el=b.querySelector(".h");syncH(el,g.h,a);
    b.querySelectorAll(".r").forEach(e=>{const r=g.rows.find(z=>z.id===e.dataset.id);for(const f of["n","k"]){const el=e.querySelector("."+f);if(el!==a&&el.value!==r[f]){el.value=r[f];if(f==="n")el.classList.toggle("off",!!r.n&&!NAME.has(r.n))}}})}
   oupd();
  }else{
@@ -343,6 +346,12 @@ function copyPrevO(){
 $("#ord").addEventListener("input",e=>{
  const t=e.target,box=t.closest(".inv");if(!box)return;
  const g=ogroups(day).find(z=>z.v===box.dataset.v),f=t.className.split(" ")[0];if(!g)return;
+ if(f==="h"&&t.value==="__new__"){
+  const nm=(window.prompt("Tên đơn vị mới:")||"").trim();
+  if(!nm){t.value=g.h||"";return}
+  for(const r of g.rows){r.h=nm;if(r.s||r.n||r.k)persistO(day,r)}
+  renderOrd();return;
+ }
  if(f==="h"){for(const r of g.rows){r.h=t.value;if(r.s||r.n||r.k)persistO(day,r)}}
  else{const rw=t.closest(".r"),r=g.rows.find(z=>z.id===rw.dataset.id);if(!r)return;r[f]=t.value;
   if(f==="n")t.classList.toggle("off",!!t.value&&!NAME.has(t.value));persistO(day,r)}
@@ -370,8 +379,6 @@ $("#ord").addEventListener("keydown",e=>{
  if(c==="n")row.querySelector(".k").focus();
  else{const nx=row.nextElementSibling;if(nx)nx.querySelector(".n").focus();else addRowToO(box.dataset.v,true)}
 });
-$("#ord").addEventListener("focusin",e=>{const t=e.target;if(t.classList&&(t.classList.contains("n")||t.classList.contains("h"))&&t.value){t.dataset.old=t.value;t.dataset.ph=t.placeholder;t.placeholder=t.value;t.value=""}});
-$("#ord").addEventListener("focusout",e=>{const t=e.target;if(t.classList&&(t.classList.contains("n")||t.classList.contains("h"))&&t.dataset.old!==undefined){if(t.value==="")t.value=t.dataset.old;delete t.dataset.old;t.placeholder=t.dataset.ph||"";}});
 function setTab(t){
  tab=t;$("#t1").classList.toggle("on",t==="inv");$("#t2").classList.toggle("on",t==="ord");
  $("#day").hidden=t!=="inv";$("#ord").hidden=t!=="ord";
@@ -530,6 +537,39 @@ $("#cok").addEventListener("click",async()=>{
 });
 $("#cclose").addEventListener("click",()=>{$("#setup").hidden=true});
 $("#gear").addEventListener("click",()=>showSetup());
+const cb=document.createElement("div");cb.id="cb";cb.hidden=true;document.body.appendChild(cb);
+let cbIn=null,cbLast=null,cbT=0,cbSel=false;
+const fold=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"d").toLowerCase();
+const ITEMS=[...NAME];
+function cbHide(){cb.hidden=true;cbIn=null}
+function cbPos(){
+ if(!cbIn||cb.hidden)return;
+ const r=cbIn.getBoundingClientRect(),vv=window.visualViewport,top0=vv?vv.offsetTop:0,bot0=vv?vv.offsetTop+vv.height:innerHeight;
+ const below=bot0-r.bottom-8,above=r.top-top0-8,up=below<180&&above>below,h=Math.max(100,Math.min(320,up?above:below));
+ cb.style.left=Math.max(8,r.left)+"px";cb.style.width=Math.min(Math.max(r.width,220),innerWidth-16)+"px";cb.style.maxHeight=h+"px";
+ if(up){cb.style.top="auto";cb.style.bottom=(innerHeight-r.top+4)+"px"}else{cb.style.bottom="auto";cb.style.top=(r.bottom+4)+"px"}
+}
+function cbShow(inp,q){
+ cbIn=cbLast=inp;const f=fold(q||"");
+ const L=ITEMS.filter(([n])=>!f||fold(n).includes(f));
+ if(!L.length){cb.hidden=true;return}
+ cb.innerHTML=L.map(([n,c])=>`<div class="o" data-n="${esc(n)}"><span>${esc(n)}</span><small>${esc(c)}</small></div>`).join("");
+ cb.hidden=false;cb.scrollTop=0;cbPos();
+}
+const isItem=t=>t&&t.matches&&t.matches("input.n");
+document.addEventListener("focusin",e=>{const t=e.target;clearTimeout(cbT);if(isItem(t))cbShow(t,"");else if(!cb.contains(t))cbHide()});
+document.addEventListener("click",e=>{if(isItem(e.target)&&cb.hidden)cbShow(e.target,"")});
+document.addEventListener("input",e=>{if(cbSel)return;if(isItem(e.target))cbShow(e.target,e.target.value)});
+document.addEventListener("focusout",e=>{if(isItem(e.target))cbT=setTimeout(cbHide,160)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")cbHide()});
+cb.addEventListener("mousedown",e=>e.preventDefault());
+cb.addEventListener("click",e=>{
+ const o=e.target.closest(".o");if(!o||!cbLast)return;
+ const inp=cbLast;cbSel=true;inp.value=o.dataset.n;inp.dispatchEvent(new Event("input",{bubbles:true}));cbSel=false;
+ cbHide();const rw=inp.closest(".r"),k=rw&&rw.querySelector(".k");if(k)k.focus();
+});
+window.addEventListener("resize",cbPos);window.addEventListener("scroll",cbPos,true);
+if(window.visualViewport)window.visualViewport.addEventListener("resize",cbPos);
 function setMonth(v){
  if(ym)saveCacheNow();ym=v;const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");day=ym===cur?n.getDate():1;
  data={};ord={};nameSet=new Set();loadCache();polling=false;renderCal();render();$("#st").textContent="Đang tải dữ liệu…";poll();
