@@ -66,6 +66,9 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .sr{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}.sr b{color:var(--acc)}
 [hidden]{display:none!important}
 #printsheet{display:none}
+.lk{border:0;background:none;color:var(--mut);padding:2px 0;font-size:inherit;cursor:pointer}.lk b{color:var(--ink)}
+.otop{margin:4px 0 12px auto;max-width:380px;border:1px solid var(--line);border-radius:10px;padding:2px 12px;background:var(--bg)}
+.otop .sr:last-child{border-bottom:0}
 #cb{position:fixed;z-index:60;overflow:auto;background:var(--card);border:1px solid var(--acc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-overflow-scrolling:touch}
 #cb .o{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:16px}
 #cb .o small{color:var(--mut);font-size:12px;align-self:center}
@@ -286,12 +289,13 @@ function renderOrd(){
  const[y,m]=ym.split("-").map(Number),o=getOD(day);if(!o.r.length)o.r.push(newOR(uid()));
  const dow=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(y,m-1,day).getDay()];
  $("#ord").innerHTML=`<div class="dh"><button id="opv" aria-label="Ngày trước">‹</button><h2>Đặt hàng ngày ${day}/${m}/${y} · ${dow}</h2><button id="onx" aria-label="Ngày sau">›</button></div>
-<div class="meta"><span>Số đơn: <b id="oni">0</b></span><span>Tổng: <b id="okg">0</b> kg</span></div>
+<div class="meta"><span>Số đơn: <b id="oni">0</b></span><button id="otg" class="lk" aria-label="Xem chi tiết từng món">Tổng: <b id="okg">0</b> kg <span id="otar">▾</span></button></div>
+<div id="otop" class="otop"></div>
 <div id="oinvs">${ogroups(day).map(oinvHTML).join("")}</div>
-<div class="act"><button id="oaddi">+ Thêm người đặt</button><button id="ocp">Chép từ hôm trước</button><button id="ozday">Sao chép cả ngày (Zalo)</button><button id="oprt">In phiếu</button></div>
-<h3 class="sh">Tổng hợp hàng cần mua hôm nay</h3><div id="osum"></div>`;
- fillNames();oupd();
+<div class="act"><button id="oaddi">+ Thêm người đặt</button><button id="ocp">Chép từ hôm trước</button><button id="ozday">Sao chép cả ngày (Zalo)</button><button id="oprt">In phiếu</button></div>`;
+ fillNames();$("#otop").hidden=ls.get("hd:otop")==="0";otgSync();oupd();
 }
+function otgSync(){const a=$("#otar");if(a)a.textContent=$("#otop").hidden?"▸":"▾"}
 function oupd(){
  const G=ogroups(day);
  document.querySelectorAll("#oinvs .inv").forEach(b=>{const g=G.find(z=>z.v===b.dataset.v);if(!g)return;
@@ -300,7 +304,7 @@ function oupd(){
   b.querySelector(".addr").disabled=g.rows.length>=30});
  $("#oni").textContent=G.length;$("#okg").textContent=fk(okg(day));
  const sum=new Map();for(const r of orows(day)){const n=r.n.trim();if(n&&num(r.k))sum.set(n,(sum.get(n)||0)+num(r.k))}
- $("#osum").innerHTML=sum.size?[...sum].sort((a,b)=>a[0].localeCompare(b[0],"vi")).map(([n,k])=>`<div class="sr"><span>${esc(n)}</span><b>${fk(k)} kg</b></div>`).join(""):'<div class="note">Chưa có hàng nào.</div>';
+ $("#otop").innerHTML=sum.size?[...sum].sort((a,b)=>a[0].localeCompare(b[0],"vi")).map(([n,k])=>`<div class="sr"><span>${esc(n)}</span><b>${fk(k)} kg</b></div>`).join(""):'<div class="note">Chưa có hàng nào.</div>';
  renderCal();
 }
 function applyOrders(res){
@@ -343,6 +347,7 @@ function copyPrevO(){
  for(const g of ogroups(p)){const v=uid();let c=0;for(const x of g.rows)if(x.n.trim()&&c++<30){const r=newOR(v,g.h);r.n=x.n;o.r.push(r);persistO(day,r)}}
  renderOrd();
 }
+$("#ord").addEventListener("click",e=>{if(!e.target.closest("#otg"))return;const o=$("#otop");o.hidden=!o.hidden;ls.set("hd:otop",o.hidden?"0":"1");otgSync()});
 $("#ord").addEventListener("input",e=>{
  const t=e.target,box=t.closest(".inv");if(!box)return;
  const g=ogroups(day).find(z=>z.v===box.dataset.v),f=t.className.split(" ")[0];if(!g)return;
