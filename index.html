@@ -99,7 +99,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 <label>Tháng<input type="month" id="ym"></label>
 <label>Đơn vị cố định<input id="unit" inputmode="numeric" value="1000"></label>
 <a id="sh" class="btn" href="#" target="_blank" rel="noopener">Mở Google Sheets</a><span id="st" class="note"></span><button id="gear" title="Cài đặt kết nối" aria-label="Cài đặt kết nối">⚙</button>
-<div class="tot" id="tot">Tổng tháng<b><span id="mt">0</span> đ</b></div><div class="tot" id="otot" hidden>Tổng tháng<b><span id="omt">0</span> kg</b></div>
+<div class="tot" id="tot">Tổng tháng<b><span id="mt">0</span> đ</b></div>
 </div></section>
 <div class="tabs"><button id="t1" class="on">Hóa đơn</button><button id="t2">Đặt hàng</button></div>
 <section class="card"><div id="cal"></div><div class="note" id="mby"></div></section>
@@ -109,7 +109,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 </div>
 <div id="printsheet"></div>
 <div id="sm" hidden><div class="mb"><h3 style="margin:0 0 8px">Nội dung để gửi Zalo</h3><textarea id="sx" readonly></textarea><div class="act"><button id="sc">Sao chép</button><span id="ss" class="note"></span><button id="sclose" style="margin-left:auto">Đóng</button></div></div></div>
-<div id="pm" hidden><div class="mb"><h3 style="margin:0 0 8px">Đơn chưa giao</h3><div id="pl"></div><div class="act"><button id="pclose">Đóng</button></div></div></div>
+<div id="pm" hidden><div class="mb"><h3 style="margin:0 0 8px">Đơn chưa giao</h3><div id="pl"></div><div class="act"><button id="pall" hidden>Đánh dấu đã giao tất cả đơn cũ</button><button id="pclose">Đóng</button></div></div></div>
 <div id="setup" hidden><div class="mb"><h3 style="margin:0 0 8px">Kết nối dữ liệu</h3><div id="cs" class="msgbox" hidden></div><p class="note">Dán địa chỉ API (kết thúc bằng /exec) và mã PIN ở tab “Cài đặt” trong Google Sheet của bạn.</p><label>Địa chỉ API<input id="cu" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label><label>Mã PIN<input id="cp2" type="password" inputmode="numeric" autocomplete="off"></label><div class="act"><button id="cok">Kết nối</button><button id="cclose" hidden>Đóng</button></div></div></div>
 <datalist id="dl"></datalist><datalist id="names"></datalist>
 <script>
@@ -162,8 +162,7 @@ function renderCal(){saveCache();
  for(let d=1;d<=dim();d++){const O=tab==="ord",o=O?ord[d]:data[d],c=o?(O?ogroups(d):groups(d)).filter(g=>g.rows.some(x=>x.n.trim())).length:0,xd=!O&&o&&o.x,late=O&&o&&isDue(ym,d)&&ogroups(d).some(g=>hasN(g)&&!g.x);
   h+=`<button class="d${d==day?" sel":""}${c?" has":""}${xd?" ok":""}${late?" late":""}" data-d="${d}">${d}<small>${xd?"✓":c?c+(late?"!":""):""}</small></button>`}
  $("#cal").innerHTML=h;
- if(tab==="ord"){let q=0;for(let d=1;d<=31;d++)q+=okg(d);$("#omt").textContent=fk(q)}
- else{$("#mt").textContent=fmt(monthTotal());const mb=showBy(byH(Array.from({length:31},(_,i)=>i+1)));$("#mby").innerHTML=mb?"Tổng tháng theo khách sạn: "+mb:""}
+ if(tab!=="ord"){$("#mt").textContent=fmt(monthTotal());const mb=showBy(byH(Array.from({length:31},(_,i)=>i+1)));$("#mby").innerHTML=mb?"Tổng tháng theo khách sạn: "+mb:""}
 }
 const rowHTML=(x,i)=>`<div class="r" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><input class="p" inputmode="decimal" placeholder="Giá (nghìn)" value="${esc(x.p)}"><span class="a"></span><button class="x" title="Xóa dòng">×</button></div>`;
 const invHTML=(g,i)=>`<div class="inv" data-v="${esc(g.v)}"><div class="ih"><b>Hóa đơn ${i+1}</b><label>Khách sạn<select class="h">${hopts(g.h)}</select></label><label>Số HĐ (nếu có)<input class="q" placeholder="VD: 0123" value="${esc(g.q)}"></label><div class="it">SL <span class="ic">0</span>/20 · <b class="ia">0</b> đ</div><button class="cpi">Sao chép HĐ</button><button class="xi">Xóa HĐ</button></div>
@@ -295,7 +294,7 @@ function renderOrd(){
  const[y,m]=ym.split("-").map(Number),o=getOD(day);if(!o.r.length)o.r.push(newOR(uid()));
  const dow=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(y,m-1,day).getDay()];
  $("#ord").innerHTML=`<div class="dh"><button id="opv" aria-label="Ngày trước">‹</button><h2>Đặt hàng ngày ${day}/${m}/${y} · ${dow}</h2><button id="onx" aria-label="Ngày sau">›</button></div>
-<div class="meta"><span>Số đơn: <b id="oni">0</b><span id="opd"></span></span><button id="otg" class="lk" aria-label="Xem chi tiết từng món">Tổng: <b id="okg">0</b> kg <span id="otar">▾</span></button></div>
+<div class="meta"><span>Số đơn: <b id="oni">0</b><span id="opd"></span></span><button id="otg" class="lk" aria-label="Thu gọn hoặc mở chi tiết từng món">Chi tiết từng món <span id="otar">▾</span></button></div>
 <div id="otop" class="otop"></div>
 <div id="oinvs">${ogroups(day).map(oinvHTML).join("")}</div>
 <div class="act"><button id="oaddi">+ Thêm người đặt</button><button id="opend">Đơn chưa giao</button><button id="ocp">Chép từ hôm trước</button><button id="ozday">Sao chép cả ngày (Zalo)</button><button id="oprt">In phiếu</button></div>`;
@@ -323,7 +322,19 @@ function undeliveredList(){
 function showPending(){
  pendList=undeliveredList();
  $("#pl").innerHTML=pendList.length?pendList.map((p,i)=>`<div class="pr" data-i="${i}"><span>${pad2(p.d)}/${p.m.slice(5)}${p.m.slice(0,4)!==String(new Date().getFullYear())?"/"+p.m.slice(0,4):""} · <b>${esc(p.h||"(chưa ghi tên)")}</b> · ${p.n} món · ${fk(p.k)} kg</span><button class="go">Mở</button>${p.local?'<button class="ok">Đã giao</button>':""}</div>`).join(""):'<p class="note">Không có đơn nào chưa giao ✓</p>';
+ const no=pendList.filter(p=>isOld(p.m,p.d)).length,pa=$("#pall");
+ pa.hidden=!no;pa.dataset.arm="";pa.textContent=`Đánh dấu đã giao tất cả đơn cũ (${no})`;
  $("#pm").hidden=false;
+}
+const isOld=(m,d)=>{const n=new Date(),c=n.getFullYear()+"-"+pad2(n.getMonth()+1);return m<c||(m===c&&d<n.getDate())};
+function deliverAllOld(){
+ const n=new Date(),cut=n.getFullYear()+"-"+pad2(n.getMonth()+1)+"-"+pad2(n.getDate()),t=nowStr();
+ let c=0;
+ for(const d in ord){if(!isOld(ym,+d))continue;for(const g of ogroups(+d))if(hasN(g)&&!g.x){c++;for(const r of g.rows){r.x=1;r.t=t}}}
+ c+=pendingAll.filter(p=>isOld(p.m,p.d)&&p.m!==ym).length;
+ pendingAll=pendingAll.filter(p=>!isOld(p.m,p.d));
+ run("deliverOld",cut,t);
+ return c;
 }
 function oupd(){
  const G=ogroups(day);
@@ -331,7 +342,7 @@ function oupd(){
   b.querySelector(".ic").textContent=g.rows.filter(x=>x.n.trim()).length;
   b.querySelector(".ia").textContent=fk(g.rows.reduce((s,r)=>s+num(r.k),0));
   b.querySelector(".addr").disabled=g.rows.length>=30});
- $("#oni").textContent=G.length;$("#okg").textContent=fk(okg(day));
+ $("#oni").textContent=G.length;
  const un=G.filter(g=>hasN(g)&&!g.x).length,gn=G.filter(hasN).length;
  $("#opd").innerHTML=un?` · <b class="wr">${un} chưa giao</b>`:(gn?" · ✓ đã giao hết":"");
  const nl=undeliveredList().length;$("#opend").textContent="Đơn chưa giao"+(nl?` (${nl})`:"");
@@ -423,7 +434,7 @@ $("#ord").addEventListener("keydown",e=>{
 function setTab(t){
  tab=t;$("#t1").classList.toggle("on",t==="inv");$("#t2").classList.toggle("on",t==="ord");
  $("#day").hidden=t!=="inv";$("#ord").hidden=t!=="ord";
- $("#tot").hidden=t!=="inv";$("#mby").hidden=t!=="inv";$("#otot").hidden=t!=="ord";
+ $("#tot").hidden=t!=="inv";$("#mby").hidden=t!=="inv";
  renderCal();render();
 }
 $("#t1").addEventListener("click",()=>setTab("inv"));
@@ -506,7 +517,7 @@ $("#sm").addEventListener("click",e=>{if(e.target.id==="sm")$("#sm").hidden=true
 let Q={};try{Q=JSON.parse(ls.get("hd:q")||"{}")||{}}catch(e){Q={}}
 const qSize=()=>Object.keys(Q).length;
 const saveQ=()=>ls.set("hd:q",JSON.stringify(Q));
-const qkey=(fn,a)=>fn==="saveRow"||fn==="deleteRow"?"r:"+(a[0].id||a[0]):fn==="saveOrder"||fn==="deleteOrder"?"o:"+(a[0].id||a[0]):fn==="setDone"?"d:"+a[0]+"-"+a[1]:"u";
+const qkey=(fn,a)=>fn==="saveRow"||fn==="deleteRow"?"r:"+(a[0].id||a[0]):fn==="saveOrder"||fn==="deleteOrder"?"o:"+(a[0].id||a[0]):fn==="setDone"?"d:"+a[0]+"-"+a[1]:fn==="deliverOld"?"bulk":"u";
 function showSt(t){const n=qSize();$("#st").textContent=n?(navigator.onLine===false?`Ngoại tuyến · ${n} thay đổi chờ gửi`:`Đang chờ gửi ${n} thay đổi…`):(t||"Đã đồng bộ ✓")}
 function run(fn,...a){Q[qkey(fn,a)]={fn,a};saveQ();showSt();clearTimeout(ft);ft=setTimeout(flush,400)}
 function loadCfg(){try{cfg=JSON.parse(ls.get("hd:cfg")||"null")}catch(e){cfg=null}}
@@ -629,6 +640,13 @@ $("#pl").addEventListener("click",e=>{
  }
 });
 $("#pclose").addEventListener("click",()=>{$("#pm").hidden=true});
+$("#pall").addEventListener("click",e=>{
+ const b=e.currentTarget;
+ if(!b.dataset.arm){const t0=b.textContent;b.dataset.arm="1";b.textContent="Bấm lại để xác nhận";setTimeout(()=>{if(b.dataset.arm){b.dataset.arm="";b.textContent=t0}},3500);return}
+ const c=deliverAllOld();
+ if(tab==="ord")renderOrd();else renderCal();
+ showPending();$("#msg").textContent=`Đã đánh dấu giao xong ${c} đơn cũ.`;
+});
 $("#pm").addEventListener("click",e=>{if(e.target.id==="pm")$("#pm").hidden=true});
 function setMonth(v){
  if(ym)saveCacheNow();ym=v;const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");day=ym===cur?n.getDate():1;
