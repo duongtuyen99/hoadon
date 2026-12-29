@@ -66,6 +66,11 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .sr{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}.sr b{color:var(--acc)}
 [hidden]{display:none!important}
 #printsheet{display:none}
+.dv{font-size:14px;padding:6px 10px}.dv:not(.on){border-color:var(--warn);color:var(--warn)}.dv.on{border-color:var(--ok);color:var(--ok)}
+.inv.done{border-color:var(--ok)}.wr{color:var(--warn)}
+.d.late{border-color:var(--warn)}.d.late small{color:var(--warn);font-weight:700}
+#pm .mb{max-height:85vh;overflow:auto}
+.pr{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}.pr span{flex:1;font-size:14px}.pr button{padding:6px 10px;font-size:14px}
 .lk{border:0;background:none;color:var(--mut);padding:2px 0;font-size:inherit;cursor:pointer}.lk b{color:var(--ink)}
 .otop{margin:4px 0 12px auto;max-width:380px;border:1px solid var(--line);border-radius:10px;padding:2px 12px;background:var(--bg)}
 .otop .sr:last-child{border-bottom:0}
@@ -76,7 +81,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .msgbox{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;line-height:1.4;border:1px solid var(--warn);color:var(--warn);background:var(--bg)}
 .msgbox.ok{border-color:var(--ok);color:var(--ok)}
 #setup{align-items:flex-start;overflow:auto}#setup .mb{margin-top:8px}
-#sm,#setup{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+#sm,#setup,#pm{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .mb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;max-width:560px;width:100%}
 .mb label{margin-bottom:10px}.mb p{margin:0 0 10px}.mb input{width:100%}
 .mb textarea{width:100%;height:280px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;font:14px/1.45 ui-monospace,Consolas,monospace;resize:vertical;margin-bottom:10px}
@@ -104,6 +109,7 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 </div>
 <div id="printsheet"></div>
 <div id="sm" hidden><div class="mb"><h3 style="margin:0 0 8px">Nội dung để gửi Zalo</h3><textarea id="sx" readonly></textarea><div class="act"><button id="sc">Sao chép</button><span id="ss" class="note"></span><button id="sclose" style="margin-left:auto">Đóng</button></div></div></div>
+<div id="pm" hidden><div class="mb"><h3 style="margin:0 0 8px">Đơn chưa giao</h3><div id="pl"></div><div class="act"><button id="pclose">Đóng</button></div></div></div>
 <div id="setup" hidden><div class="mb"><h3 style="margin:0 0 8px">Kết nối dữ liệu</h3><div id="cs" class="msgbox" hidden></div><p class="note">Dán địa chỉ API (kết thúc bằng /exec) và mã PIN ở tab “Cài đặt” trong Google Sheet của bạn.</p><label>Địa chỉ API<input id="cu" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label><label>Mã PIN<input id="cp2" type="password" inputmode="numeric" autocomplete="off"></label><div class="act"><button id="cok">Kết nối</button><button id="cclose" hidden>Đóng</button></div></div></div>
 <datalist id="dl"></datalist><datalist id="names"></datalist>
 <script>
@@ -153,8 +159,8 @@ function dropRow(r){const o=getDay(day),i=o.r.indexOf(r);if(i>=0)o.r.splice(i,1)
 function renderCal(){saveCache();
  const[y,m]=ym.split("-").map(Number),off=(new Date(y,m-1,1).getDay()+6)%7;
  let h=["T2","T3","T4","T5","T6","T7","CN"].map(w=>`<i>${w}</i>`).join("")+"<span></span>".repeat(off);
- for(let d=1;d<=dim();d++){const O=tab==="ord",o=O?ord[d]:data[d],c=o?(O?ogroups(d):groups(d)).filter(g=>g.rows.some(x=>x.n.trim())).length:0,xd=!O&&o&&o.x;
-  h+=`<button class="d${d==day?" sel":""}${c?" has":""}${xd?" ok":""}" data-d="${d}">${d}<small>${xd?"✓":c||""}</small></button>`}
+ for(let d=1;d<=dim();d++){const O=tab==="ord",o=O?ord[d]:data[d],c=o?(O?ogroups(d):groups(d)).filter(g=>g.rows.some(x=>x.n.trim())).length:0,xd=!O&&o&&o.x,late=O&&o&&isDue(ym,d)&&ogroups(d).some(g=>hasN(g)&&!g.x);
+  h+=`<button class="d${d==day?" sel":""}${c?" has":""}${xd?" ok":""}${late?" late":""}" data-d="${d}">${d}<small>${xd?"✓":c?c+(late?"!":""):""}</small></button>`}
  $("#cal").innerHTML=h;
  if(tab==="ord"){let q=0;for(let d=1;d<=31;d++)q+=okg(d);$("#omt").textContent=fk(q)}
  else{$("#mt").textContent=fmt(monthTotal());const mb=showBy(byH(Array.from({length:31},(_,i)=>i+1)));$("#mby").innerHTML=mb?"Tổng tháng theo khách sạn: "+mb:""}
@@ -273,29 +279,52 @@ let tab="inv",ord={};
 const fk=n=>(Math.round(n*100)/100).toLocaleString("vi-VN");
 const orows=d=>ord[d]?ord[d].r:[];
 const getOD=d=>ord[d]||(ord[d]={r:[]});
-const newOR=(v,h="")=>({id:uid(),n:"",k:"",h,v,o:nowO(),s:0});
+const newOR=(v,h="",x=0,t="")=>({id:uid(),n:"",k:"",h,v,o:nowO(),s:0,x,t});
 const okg=d=>orows(d).reduce((s,r)=>s+num(r.k),0);
 const render=()=>tab==="inv"?renderDay():renderOrd();
-function ogroups(d){const g=new Map();for(const r of orows(d).slice().sort((a,b)=>a.o-b.o)){if(!g.has(r.v))g.set(r.v,{v:r.v,h:r.h,rows:[]});g.get(r.v).rows.push(r)}return[...g.values()]}
-function persistO(d,r){const mm=ym;clearTimeout(dirty.get(r.id));dirty.set(r.id,setTimeout(()=>{dirty.delete(r.id);r.s=1;run("saveOrder",{id:r.id,m:mm,d,n:r.n,k:r.k,h:r.h,v:r.v,o:r.o})},600))}
+function ogroups(d){const g=new Map();for(const r of orows(d).slice().sort((a,b)=>a.o-b.o)){if(!g.has(r.v))g.set(r.v,{v:r.v,h:r.h,rows:[],x:r.x?1:0,t:r.t||""});g.get(r.v).rows.push(r)}return[...g.values()]}
+function persistO(d,r){const mm=ym;clearTimeout(dirty.get(r.id));dirty.set(r.id,setTimeout(()=>{dirty.delete(r.id);r.s=1;run("saveOrder",{id:r.id,m:mm,d,n:r.n,k:r.k,h:r.h,v:r.v,o:r.o,x:r.x?1:0,t:r.t||""})},600))}
 function dropO(r){const o=getOD(day),i=o.r.indexOf(r);if(i>=0)o.r.splice(i,1);clearTimeout(dirty.get(r.id));dirty.delete(r.id);if(r.s)run("deleteOrder",r.id)}
 let nameSet=new Set();
 function fillNames(){$("#names").innerHTML=units().map(n=>`<option value="${esc(n)}"></option>`).join("")}
 const orowHTML=(x,i)=>`<div class="r o" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><button class="x" title="Xóa dòng">×</button></div>`;
-const oinvHTML=(g,i)=>`<div class="inv" data-v="${esc(g.v)}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<select class="h" data-ph="Chọn đơn vị đặt mua…">${hopts(g.h,"Chọn đơn vị đặt mua…")}</select></label><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
+const oinvHTML=(g,i)=>`<div class="inv${g.x?" done":""}" data-v="${esc(g.v)}" data-x="${g.x?1:0}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<select class="h" data-ph="Chọn đơn vị đặt mua…">${hopts(g.h,"Chọn đơn vị đặt mua…")}</select></label><button class="dv${g.x?" on":""}">${g.x?"✓ Đã giao "+ftime(g.t):"Chưa giao"}</button><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
 <div class="hd o"><span>#</span><span>Loại</span><span>Số kg</span><span></span></div>
 <div class="rws">${g.rows.map(orowHTML).join("")}</div><button class="addr">+ Thêm dòng</button></div>`;
 function renderOrd(){
  const[y,m]=ym.split("-").map(Number),o=getOD(day);if(!o.r.length)o.r.push(newOR(uid()));
  const dow=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(y,m-1,day).getDay()];
  $("#ord").innerHTML=`<div class="dh"><button id="opv" aria-label="Ngày trước">‹</button><h2>Đặt hàng ngày ${day}/${m}/${y} · ${dow}</h2><button id="onx" aria-label="Ngày sau">›</button></div>
-<div class="meta"><span>Số đơn: <b id="oni">0</b></span><button id="otg" class="lk" aria-label="Xem chi tiết từng món">Tổng: <b id="okg">0</b> kg <span id="otar">▾</span></button></div>
+<div class="meta"><span>Số đơn: <b id="oni">0</b><span id="opd"></span></span><button id="otg" class="lk" aria-label="Xem chi tiết từng món">Tổng: <b id="okg">0</b> kg <span id="otar">▾</span></button></div>
 <div id="otop" class="otop"></div>
 <div id="oinvs">${ogroups(day).map(oinvHTML).join("")}</div>
-<div class="act"><button id="oaddi">+ Thêm người đặt</button><button id="ocp">Chép từ hôm trước</button><button id="ozday">Sao chép cả ngày (Zalo)</button><button id="oprt">In phiếu</button></div>`;
+<div class="act"><button id="oaddi">+ Thêm người đặt</button><button id="opend">Đơn chưa giao</button><button id="ocp">Chép từ hôm trước</button><button id="ozday">Sao chép cả ngày (Zalo)</button><button id="oprt">In phiếu</button></div>`;
  fillNames();$("#otop").hidden=ls.get("hd:otop")==="0";otgSync();oupd();
 }
 function otgSync(){const a=$("#otar");if(a)a.textContent=$("#otop").hidden?"▸":"▾"}
+let pendingAll=[],pendList=[];
+const pad2=n=>String(n).padStart(2,"0");
+const nowStr=()=>{const n=new Date();return `${n.getFullYear()}-${pad2(n.getMonth()+1)}-${pad2(n.getDate())} ${pad2(n.getHours())}:${pad2(n.getMinutes())}`};
+const ftime=t=>t&&t.length>=16?`${t.slice(11,16)} ${t.slice(8,10)}/${t.slice(5,7)}`:"";
+const isDue=(m,d)=>{const n=new Date(),c=n.getFullYear()+"-"+pad2(n.getMonth()+1);return m<c||(m===c&&d<=n.getDate())};
+function setDelivered(d,v,x){
+ const g=ogroups(d).find(z=>z.v===v);if(!g)return false;
+ if(!hasN(g)){$("#msg").textContent="Đơn này chưa có hàng nào để đánh dấu giao.";return false}
+ const t=x?nowStr():"";
+ for(const r of g.rows){r.x=x;r.t=t;if(r.s||r.n||r.k)persistO(d,r)}
+ return true;
+}
+function undeliveredList(){
+ const out=[];
+ for(const d in ord)for(const g of ogroups(+d))if(hasN(g)&&!g.x&&isDue(ym,+d))out.push({m:ym,d:+d,h:g.h,v:g.v,n:g.rows.filter(r=>r.n.trim()).length,k:g.rows.reduce((s,r)=>s+num(r.k),0),local:1});
+ for(const p of pendingAll)if(p.m!==ym&&isDue(p.m,p.d))out.push({m:p.m,d:p.d,h:p.h,v:p.v,n:p.n,k:p.k,local:0});
+ return out.sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:a.d-b.d);
+}
+function showPending(){
+ pendList=undeliveredList();
+ $("#pl").innerHTML=pendList.length?pendList.map((p,i)=>`<div class="pr" data-i="${i}"><span>${pad2(p.d)}/${p.m.slice(5)}${p.m.slice(0,4)!==String(new Date().getFullYear())?"/"+p.m.slice(0,4):""} · <b>${esc(p.h||"(chưa ghi tên)")}</b> · ${p.n} món · ${fk(p.k)} kg</span><button class="go">Mở</button>${p.local?'<button class="ok">Đã giao</button>':""}</div>`).join(""):'<p class="note">Không có đơn nào chưa giao ✓</p>';
+ $("#pm").hidden=false;
+}
 function oupd(){
  const G=ogroups(day);
  document.querySelectorAll("#oinvs .inv").forEach(b=>{const g=G.find(z=>z.v===b.dataset.v);if(!g)return;
@@ -303,16 +332,19 @@ function oupd(){
   b.querySelector(".ia").textContent=fk(g.rows.reduce((s,r)=>s+num(r.k),0));
   b.querySelector(".addr").disabled=g.rows.length>=30});
  $("#oni").textContent=G.length;$("#okg").textContent=fk(okg(day));
+ const un=G.filter(g=>hasN(g)&&!g.x).length,gn=G.filter(hasN).length;
+ $("#opd").innerHTML=un?` · <b class="wr">${un} chưa giao</b>`:(gn?" · ✓ đã giao hết":"");
+ const nl=undeliveredList().length;$("#opend").textContent="Đơn chưa giao"+(nl?` (${nl})`:"");
  const sum=new Map();for(const r of orows(day)){const n=r.n.trim();if(n&&num(r.k))sum.set(n,(sum.get(n)||0)+num(r.k))}
  $("#otop").innerHTML=sum.size?[...sum].sort((a,b)=>a[0].localeCompare(b[0],"vi")).map(([n,k])=>`<div class="sr"><span>${esc(n)}</span><b>${fk(k)} kg</b></div>`).join(""):'<div class="note">Chưa có hàng nào.</div>';
  renderCal();
 }
 function applyOrders(res){
  const old=ord,nd={};
- for(const v of res.rows)(nd[v.d]||(nd[v.d]={r:[]})).r.push({id:v.id,n:S(v.n),k:S(v.k),h:S(v.h),v:S(v.v)||("o:"+S(v.h)),o:v.o,s:1});
+ for(const v of res.rows)(nd[v.d]||(nd[v.d]={r:[]})).r.push({id:v.id,n:S(v.n),k:S(v.k),h:S(v.h),v:S(v.v)||("o:"+S(v.h)),o:v.o,s:1,x:v.x?1:0,t:S(v.t)});
  for(const d in old){const t=nd[d]||(nd[d]={r:[]});for(const r of old[d].r)if(!r.s&&!t.r.some(z=>z.id===r.id))t.r.push(r)}
  for(const d in nd)nd[d].r.sort((a,b)=>a.o-b.o);
- ord=nd;nameSet=new Set(res.names||[]);refreshO();
+ ord=nd;nameSet=new Set(res.names||[]);pendingAll=res.pending||[];refreshO();
 }
 function refreshO(){
  fillNames();
@@ -320,8 +352,8 @@ function refreshO(){
  const a=document.activeElement;let keep=null;
  if(a&&a.closest&&a.closest("#oinvs")){const rw=a.closest(".r"),bx=a.closest(".inv");keep={id:rw?rw.dataset.id:null,v:bx.dataset.v,c:a.className.split(" ")[0],s:a.selectionStart,e:a.selectionEnd}}
  const G=ogroups(day),inv=$("#oinvs");
- const want=G.map(g=>g.v+":"+g.rows.map(r=>r.id).join(",")).join("|");
- const have=inv?[...inv.children].map(b=>b.dataset.v+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id).join(",")).join("|"):"";
+ const want=G.map(g=>g.v+(g.x?"1":"0")+":"+g.rows.map(r=>r.id).join(",")).join("|");
+ const have=inv?[...inv.children].map(b=>b.dataset.v+(b.dataset.x==="1"?"1":"0")+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id).join(",")).join("|"):"";
  if(want&&want===have){
   for(const b of inv.children){const g=G.find(z=>z.v===b.dataset.v),el=b.querySelector(".h");syncH(el,g.h,a);
    b.querySelectorAll(".r").forEach(e=>{const r=g.rows.find(z=>z.id===e.dataset.id);for(const f of["n","k"]){const el=e.querySelector("."+f);if(el!==a&&el.value!==r[f]){el.value=r[f];if(f==="n")el.classList.toggle("off",!!r.n&&!NAME.has(r.n))}}})}
@@ -335,7 +367,9 @@ function refreshO(){
 }
 function addRowToO(v,focus){
  const g=ogroups(day).find(z=>z.v===v);if(!g||g.rows.length>=30)return;
+ let reset=false;if(g.x&&setDelivered(day,v,0))reset=true;
  getOD(day).r.push(newOR(v,g.h));renderOrd();
+ if(reset)$("#msg").textContent="Đơn vừa thêm dòng nên được đặt lại thành “Chưa giao”.";
  if(focus){const b=[...document.querySelectorAll("#oinvs .inv")].find(x=>x.dataset.v===v);const l=b.querySelectorAll(".r .n");l[l.length-1].focus()}
 }
 function copyPrevO(){
@@ -367,13 +401,15 @@ $("#ord").addEventListener("click",e=>{
  if(t.id==="opv")go(day-1);else if(t.id==="onx")go(day+1);
  else if(t.id==="oaddi"){o.r.push(newOR(uid()));renderOrd();[...document.querySelectorAll("#oinvs .inv")].pop().querySelector(".h").focus()}
  else if(t.id==="ocp")copyPrevO();
+ else if(t.id==="opend")showPending();
+ else if(t.classList.contains("dv")){const g=ogroups(day).find(z=>z.v===box.dataset.v);if(g&&setDelivered(day,g.v,g.x?0:1))renderOrd()}
  else if(t.classList.contains("addr"))addRowToO(box.dataset.v,true);
  else if(t.classList.contains("xi")){
   if(t.dataset.arm){ogroups(day).find(z=>z.v===box.dataset.v).rows.slice().forEach(dropO);renderOrd()}
   else{t.dataset.arm="1";t.textContent="Bấm lại để xóa";setTimeout(()=>{t.dataset.arm="";t.textContent="Xóa đơn"},3000)}
  }else if(t.classList.contains("x")){
   const g=ogroups(day).find(z=>z.v===box.dataset.v),r=g.rows.find(z=>z.id===t.closest(".r").dataset.id);
-  dropO(r);if(g.rows.length===1)o.r.push(newOR(g.v,g.h));renderOrd();
+  dropO(r);if(g.rows.length===1)o.r.push(newOR(g.v,g.h,g.x,g.t));renderOrd();
  }
 });
 $("#ord").addEventListener("keydown",e=>{
@@ -554,6 +590,7 @@ const fold=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d
 const ITEMS=[...NAME];
 function cbHide(){cb.hidden=true;cbIn=null}
 function cbPos(){
+ if(cbIn&&!cbIn.isConnected){cbHide();return}
  if(!cbIn||cb.hidden)return;
  const r=cbIn.getBoundingClientRect(),vv=window.visualViewport,top0=vv?vv.offsetTop:0,bot0=vv?vv.offsetTop+vv.height:innerHeight;
  const below=bot0-r.bottom-8,above=r.top-top0-8,up=below<180&&above>below,h=Math.max(100,Math.min(320,up?above:below));
@@ -570,7 +607,7 @@ function cbShow(inp,q){
 const isItem=t=>t&&t.matches&&t.matches("input.n");
 document.addEventListener("focusin",e=>{const t=e.target;clearTimeout(cbT);if(isItem(t))cbShow(t,"");else if(!cb.contains(t))cbHide()});
 document.addEventListener("click",e=>{if(isItem(e.target)&&cb.hidden)cbShow(e.target,"")});
-document.addEventListener("input",e=>{if(cbSel)return;if(isItem(e.target))cbShow(e.target,e.target.value)});
+document.addEventListener("input",e=>{if(cbSel)return;if(isItem(e.target)&&e.target===document.activeElement)cbShow(e.target,e.target.value)});
 document.addEventListener("focusout",e=>{if(isItem(e.target))cbT=setTimeout(cbHide,160)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")cbHide()});
 cb.addEventListener("mousedown",e=>e.preventDefault());
@@ -581,6 +618,18 @@ cb.addEventListener("click",e=>{
 });
 window.addEventListener("resize",cbPos);window.addEventListener("scroll",cbPos,true);
 if(window.visualViewport)window.visualViewport.addEventListener("resize",cbPos);
+$("#pl").addEventListener("click",e=>{
+ const row=e.target.closest(".pr");if(!row)return;const p=pendList[+row.dataset.i];if(!p)return;
+ if(e.target.classList.contains("go")){
+  $("#pm").hidden=true;
+  if(p.m!==ym){$("#ym").value=p.m;setMonth(p.m)}
+  day=p.d;if(tab!=="ord")setTab("ord");else{renderCal();renderOrd()}
+ }else if(e.target.classList.contains("ok")){
+  if(setDelivered(p.d,p.v,1)){if(p.d===day)renderOrd();else oupd();showPending()}
+ }
+});
+$("#pclose").addEventListener("click",()=>{$("#pm").hidden=true});
+$("#pm").addEventListener("click",e=>{if(e.target.id==="pm")$("#pm").hidden=true});
 function setMonth(v){
  if(ym)saveCacheNow();ym=v;const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");day=ym===cur?n.getDate():1;
  data={};ord={};nameSet=new Set();loadCache();polling=false;renderCal();render();$("#st").textContent="Đang tải dữ liệu…";poll();
