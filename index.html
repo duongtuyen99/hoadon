@@ -408,6 +408,12 @@ function invDayText(){
  return t;
 }
 function sumMap(){const s=new Map();for(const r of orows(day)){const n=r.n.trim();if(n&&num(r.k))s.set(n,(s.get(n)||0)+num(r.k))}return[...s].sort((a,b)=>a[0].localeCompare(b[0],"vi"))}
+function sumDetail(){
+ const s=new Map();
+ for(const r of orows(day)){const n=r.n.trim(),k=num(r.k);if(!n||!k)continue;
+  const e=s.get(n)||{k:0,by:new Map()};e.k+=k;const h=(r.h||"").trim()||"(chưa ghi tên)";e.by.set(h,(e.by.get(h)||0)+k);s.set(n,e)}
+ return[...s].sort((a,b)=>a[0].localeCompare(b[0],"vi"));
+}
 function ordText(g){
  const L=g.rows.filter(r=>r.n.trim());
  let t=`ĐƠN ĐẶT HÀNG - Ngày ${dayLabel()}\nNgười đặt: ${g.h||"(chưa ghi tên)"}\n`;
@@ -418,7 +424,7 @@ function ordDayText(){
  const G=ogroups(day).filter(hasN);if(!G.length)return"";
  let t=`ĐẶT HÀNG - Ngày ${dayLabel()}\n`;
  for(const g of G){t+=`\n${g.h||"(chưa ghi tên)"}:\n`;for(const r of g.rows)if(r.n.trim())t+=`- ${r.n}: ${fk(num(r.k))} kg\n`}
- return t+`\nTỔNG HỢP CẦN MUA:\n`+sumMap().map(([n,k])=>`- ${n}: ${fk(k)} kg`).join("\n")+`\nTổng: ${fk(okg(day))} kg`;
+ return t+`\nTỔNG HỢP CẦN MUA:\n`+sumDetail().map(([n,e])=>`- ${n}: ${fk(e.k)} kg`+[...e.by].map(([h,k])=>`\n   + ${h}: ${fk(k)} kg`).join("")).join("\n");
 }
 function copyText(t){
  $("#sm").hidden=false;const ta=$("#sx");ta.value=t;ta.focus();ta.select();
@@ -438,7 +444,7 @@ function buildPV(){
   const G=ogroups(day).filter(hasN);
   for(const g of G){const L=g.rows.filter(r=>r.n.trim());
    h+=`<div class="pb"><h3>Người đặt: ${esc(g.h||"(chưa ghi tên)")}</h3><table><tr><th>#</th><th>Loại</th><th class="n">Số kg</th></tr>${L.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="n">${fk(num(r.k))}</td></tr>`).join("")}<tr class="t"><td colspan="2">Tổng</td><td class="n">${fk(L.reduce((s,r)=>s+num(r.k),0))}</td></tr></table></div>`}
-  if(G.length)h+=`<div class="pb"><h3>TỔNG HỢP HÀNG CẦN MUA</h3><table><tr><th>#</th><th>Loại</th><th class="n">Số kg</th></tr>${sumMap().map(([n,k],i)=>`<tr><td>${i+1}</td><td>${esc(n)}</td><td class="n">${fk(k)}</td></tr>`).join("")}<tr class="t"><td colspan="2">Tổng</td><td class="n">${fk(okg(day))}</td></tr></table></div>`;
+  if(G.length)h+=`<div class="pb"><h3>TỔNG HỢP HÀNG CẦN MUA</h3><table><tr><th>#</th><th>Loại</th><th>Ai đặt</th><th class="n">Số kg</th></tr>${sumDetail().map(([n,e],i)=>`<tr><td>${i+1}</td><td>${esc(n)}</td><td>${[...e.by].map(([h,k])=>esc(h)+": "+fk(k)+" kg").join("; ")}</td><td class="n">${fk(e.k)}</td></tr>`).join("")}<tr class="t"><td colspan="3">Tổng</td><td class="n">${fk(okg(day))}</td></tr></table></div>`;
   else h+="<p>Chưa có đơn nào.</p>";
  }
  $("#printsheet").innerHTML=h;
