@@ -424,7 +424,7 @@ function ordDayText(){
  const G=ogroups(day).filter(hasN);if(!G.length)return"";
  let t=`ĐẶT HÀNG - Ngày ${dayLabel()}\n`;
  for(const g of G){t+=`\n${g.h||"(chưa ghi tên)"}:\n`;for(const r of g.rows)if(r.n.trim())t+=`- ${r.n}: ${fk(num(r.k))} kg\n`}
- return t+`\nTỔNG HỢP CẦN MUA:\n`+sumDetail().map(([n,e])=>`- ${n}: ${fk(e.k)} kg`+[...e.by].map(([h,k])=>`\n   + ${h}: ${fk(k)} kg`).join("")).join("\n");
+ return t.trimEnd();
 }
 function copyText(t){
  $("#sm").hidden=false;const ta=$("#sx");ta.value=t;ta.focus();ta.select();
