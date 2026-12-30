@@ -51,7 +51,7 @@ button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;
 .r{grid-template-columns:18px 1fr 1fr 1fr;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
 .r .no{grid-row:1;grid-column:1}.r .n{grid-row:1;grid-column:2/4}.r .x{grid-row:1;grid-column:4}
 .r .k{grid-row:2;grid-column:2}.r .p{grid-row:2;grid-column:3}.r .a{grid-row:2;grid-column:4}
-.r.o{grid-template-columns:18px 1fr 80px 28px}.r.o .n{grid-row:1;grid-column:2}.r.o .k{grid-row:1;grid-column:3}.r.o .x{grid-row:1;grid-column:4}
+.inv .r.o{grid-template-columns:28px 1fr 80px 28px}.r.o .dc{grid-row:1;grid-column:1}.r.o .n{grid-row:1;grid-column:2}.r.o .k{grid-row:1;grid-column:3}.r.o .x{grid-row:1;grid-column:4}.r.o .gd{grid-row:2;grid-column:1}.r.o .g{grid-row:2;grid-column:2/5}
 .tot{margin-left:0;text-align:left}}
 a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:inherit;text-decoration:none;font-size:15px}
 .inv{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px}
@@ -61,7 +61,12 @@ a.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 .xi{font-size:13px;color:var(--mut)}
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:11px;font-weight:600;font-size:16px}
 .tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
-.r.o,.hd.o{grid-template-columns:24px 1fr 90px 34px}
+.r.o,.hd.o{grid-template-columns:28px 1fr 80px 24px 1.2fr 34px}
+.r.o .dc,.r.o .gd{width:20px;height:20px;margin:auto;accent-color:var(--acc)}
+.r.o .gd{visibility:hidden}.r.o.hasg .gd{visibility:visible}
+.r.o.dvd .n,.r.o.dvd .k{text-decoration:line-through;opacity:.55}
+.r.o.gdone .g{text-decoration:line-through;opacity:.55}
+.dv.part{border-color:var(--warn);color:var(--warn);background:rgba(245,158,11,.12)}
 .sh{font-size:15px;margin:16px 0 6px}
 .sr{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}.sr b{color:var(--acc)}
 [hidden]{display:none!important}
@@ -296,17 +301,17 @@ let tab="inv",ord={};
 const fk=n=>(Math.round(n*100)/100).toLocaleString("vi-VN");
 const orows=d=>ord[d]?ord[d].r:[];
 const getOD=d=>ord[d]||(ord[d]={r:[]});
-const newOR=(v,h="",x=0,t="")=>({id:uid(),n:"",k:"",h,v,o:nowO(),s:0,x,t});
+const newOR=(v,h="",x=0,t="")=>({id:uid(),n:"",k:"",h,v,o:nowO(),s:0,x,t,dv:0,dt:"",g:"",gd:0});
 const okg=d=>orows(d).reduce((s,r)=>s+num(r.k),0);
 const render=()=>tab==="inv"?renderDay():renderOrd();
 function ogroups(d){const g=new Map();for(const r of orows(d).slice().sort((a,b)=>a.o-b.o)){if(!g.has(r.v))g.set(r.v,{v:r.v,h:r.h,rows:[],x:r.x?1:0,t:r.t||""});g.get(r.v).rows.push(r)}return[...g.values()]}
-function persistO(d,r){const mm=ym;clearTimeout(dirty.get(r.id));dirty.set(r.id,setTimeout(()=>{dirty.delete(r.id);r.s=1;run("saveOrder",{id:r.id,m:mm,d,n:r.n,k:r.k,h:r.h,v:r.v,o:r.o,x:r.x?1:0,t:r.t||""})},600))}
+function persistO(d,r){const mm=ym;clearTimeout(dirty.get(r.id));dirty.set(r.id,setTimeout(()=>{dirty.delete(r.id);r.s=1;run("saveOrder",{id:r.id,m:mm,d,n:r.n,k:r.k,h:r.h,v:r.v,o:r.o,x:r.x?1:0,t:r.t||"",dv:r.dv?1:0,dt:r.dt||"",g:r.g||"",gd:r.gd?1:0})},600))}
 function dropO(r){const o=getOD(day),i=o.r.indexOf(r);if(i>=0)o.r.splice(i,1);clearTimeout(dirty.get(r.id));dirty.delete(r.id);if(r.s)run("deleteOrder",r.id)}
 let nameSet=new Set();
 function fillNames(){$("#names").innerHTML=units().map(n=>`<option value="${esc(n)}"></option>`).join("")}
-const orowHTML=(x,i)=>`<div class="r o" data-id="${esc(x.id)}"><span class="no">${i+1}</span><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><button class="x" title="Xóa dòng">×</button></div>`;
-const oinvHTML=(g,i)=>`<div class="inv${g.x?" done":""}" data-v="${esc(g.v)}" data-x="${g.x?1:0}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<select class="h" data-ph="Chọn đơn vị đặt mua…">${hopts(g.h,"Chọn đơn vị đặt mua…")}</select></label><button class="dv${g.x?" on":""}">${g.x?"✓ Đã giao "+ftime(g.t):"Chưa giao"}</button><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="mki">Tạo hóa đơn</button><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
-<div class="hd o"><span>#</span><span>Loại</span><span>Số kg</span><span></span></div>
+const orowHTML=(x,i)=>{const dd=(x.dv||x.x)&&x.n.trim();return`<div class="r o${dd?" dvd":""}${x.g?" hasg":""}${x.gd?" gdone":""}" data-id="${esc(x.id)}" data-d="${dd?1:0}"><input type="checkbox" class="dc" title="Đã giao món này"${dd?" checked":""}><input class="n${x.n&&!NAME.has(x.n)?" off":""}" placeholder="Loại hàng" autocomplete="off" value="${esc(x.n)}"><input class="k" inputmode="decimal" placeholder="Số kg" value="${esc(x.k)}"><input type="checkbox" class="gd" title="Đã làm xong ghi chú"${x.gd?" checked":""}><input class="g" placeholder="Ghi chú" autocomplete="off" value="${esc(x.g||"")}"><button class="x" title="Xóa dòng">×</button></div>`};
+const oinvHTML=(g,i)=>`<div class="inv${g.x?" done":""}" data-v="${esc(g.v)}" data-x="${g.x?1:0}"><div class="ih"><b>Đơn ${i+1}</b><label>Người đặt mua<select class="h" data-ph="Chọn đơn vị đặt mua…">${hopts(g.h,"Chọn đơn vị đặt mua…")}</select></label><button class="dv${dvCls(g)}">${dvLabel(g)}</button><div class="it"><span class="ic">0</span> món · <b class="ia">0</b> kg</div><button class="mki">Tạo hóa đơn</button><button class="cpo">Sao chép đơn</button><button class="xi">Xóa đơn</button></div>
+<div class="hd o"><span>Giao</span><span>Loại</span><span>Số kg</span><span></span><span>Ghi chú</span><span></span></div>
 <div class="rws">${g.rows.map(orowHTML).join("")}</div><button class="addr">+ Thêm dòng</button></div>`;
 function renderOrd(){
  const[y,m]=ym.split("-").map(Number),o=getOD(day);if(!o.r.length)o.r.push(newOR(uid()));
@@ -328,12 +333,12 @@ function setDelivered(d,v,x){
  const g=ogroups(d).find(z=>z.v===v);if(!g)return false;
  if(!hasN(g)){$("#msg").textContent="Đơn này chưa có hàng nào để đánh dấu giao.";return false}
  const t=x?nowStr():"";
- for(const r of g.rows){r.x=x;r.t=t;if(r.s||r.n||r.k)persistO(d,r)}
+ for(const r of g.rows){r.x=x;r.t=t;if(r.n.trim()){r.dv=x;r.dt=t}if(r.s||r.n||r.k||r.g)persistO(d,r)}
  return true;
 }
 function undeliveredList(){
  const out=[];
- for(const d in ord)for(const g of ogroups(+d))if(hasN(g)&&!g.x&&isDue(ym,+d))out.push({m:ym,d:+d,h:g.h,v:g.v,n:g.rows.filter(r=>r.n.trim()).length,k:g.rows.reduce((s,r)=>s+num(r.k),0),local:1});
+ for(const d in ord)for(const g of ogroups(+d))if(hasN(g)&&!g.x&&isDue(ym,+d))out.push({m:ym,d:+d,h:g.h,v:g.v,n:g.rows.filter(r=>r.n.trim()&&!(r.dv||r.x)).length,k:g.rows.filter(r=>r.n.trim()&&!(r.dv||r.x)).reduce((s,r)=>s+num(r.k),0),local:1});
  for(const p of pendingAll)if(p.m!==ym&&isDue(p.m,p.d))out.push({m:p.m,d:p.d,h:p.h,v:p.v,n:p.n,k:p.k,local:0});
  return out.sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:a.d-b.d);
 }
@@ -359,7 +364,8 @@ function oupd(){
  document.querySelectorAll("#oinvs .inv").forEach(b=>{const g=G.find(z=>z.v===b.dataset.v);if(!g)return;
   b.querySelector(".ic").textContent=g.rows.filter(x=>x.n.trim()).length;
   b.querySelector(".ia").textContent=fk(g.rows.reduce((s,r)=>s+num(r.k),0));
-  b.querySelector(".addr").disabled=g.rows.length>=30});
+  b.querySelector(".addr").disabled=g.rows.length>=30;
+  const bt=b.querySelector(".dv");if(bt){bt.className="dv"+dvCls(g);bt.textContent=dvLabel(g)}b.classList.toggle("done",!!g.x);b.dataset.x=g.x?"1":"0"});
  $("#oni").textContent=G.length;
  const un=G.filter(g=>hasN(g)&&!g.x).length,gn=G.filter(hasN).length;
  $("#opd").innerHTML=un?` · <b class="wr">${un} chưa giao</b>`:(gn?" · ✓ đã giao hết":"");
@@ -370,7 +376,7 @@ function oupd(){
 }
 function applyOrders(res){
  const old=ord,nd={};
- for(const v of res.rows)(nd[v.d]||(nd[v.d]={r:[]})).r.push({id:v.id,n:S(v.n),k:S(v.k),h:S(v.h),v:S(v.v)||("o:"+S(v.h)),o:v.o,s:1,x:v.x?1:0,t:S(v.t)});
+ for(const v of res.rows)(nd[v.d]||(nd[v.d]={r:[]})).r.push({id:v.id,n:S(v.n),k:S(v.k),h:S(v.h),v:S(v.v)||("o:"+S(v.h)),o:v.o,s:1,x:v.x?1:0,t:S(v.t),dv:v.dv?1:0,dt:S(v.dt),g:S(v.g),gd:v.gd?1:0});
  for(const d in old){const t=nd[d]||(nd[d]={r:[]});for(const r of old[d].r)if(!r.s&&!t.r.some(z=>z.id===r.id))t.r.push(r)}
  for(const d in nd)nd[d].r.sort((a,b)=>a.o-b.o);
  ord=nd;nameSet=new Set(res.names||[]);pendingAll=res.pending||[];(res.items||[]).forEach(i=>serverItems.add(i));refreshO();
@@ -381,11 +387,12 @@ function refreshO(){
  const a=document.activeElement;let keep=null;
  if(a&&a.closest&&a.closest("#oinvs")){const rw=a.closest(".r"),bx=a.closest(".inv");keep={id:rw?rw.dataset.id:null,v:bx.dataset.v,c:a.className.split(" ")[0],s:a.selectionStart,e:a.selectionEnd}}
  const G=ogroups(day),inv=$("#oinvs");
- const want=G.map(g=>g.v+(g.x?"1":"0")+":"+g.rows.map(r=>r.id).join(",")).join("|");
- const have=inv?[...inv.children].map(b=>b.dataset.v+(b.dataset.x==="1"?"1":"0")+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id).join(",")).join("|"):"";
+ const want=G.map(g=>g.v+(g.x?"1":"0")+":"+g.rows.map(r=>r.id+((r.dv||r.x)&&r.n.trim()?"d":"")).join(",")).join("|");
+ const have=inv?[...inv.children].map(b=>b.dataset.v+(b.dataset.x==="1"?"1":"0")+":"+[...b.querySelectorAll(".r")].map(e=>e.dataset.id+(e.dataset.d==="1"?"d":"")).join(",")).join("|"):"";
  if(want&&want===have){
   for(const b of inv.children){const g=G.find(z=>z.v===b.dataset.v),el=b.querySelector(".h");syncH(el,g.h,a);
-   b.querySelectorAll(".r").forEach(e=>{const r=g.rows.find(z=>z.id===e.dataset.id);for(const f of["n","k"]){const el=e.querySelector("."+f);if(el!==a&&el.value!==r[f]){el.value=r[f];if(f==="n")el.classList.toggle("off",!!r.n&&!NAME.has(r.n))}}})}
+   b.querySelectorAll(".r").forEach(e=>{const r=g.rows.find(z=>z.id===e.dataset.id);for(const f of["n","k","g"]){const el=e.querySelector("."+f);if(el!==a&&el.value!==r[f]){el.value=r[f];if(f==="n")el.classList.toggle("off",!!r.n&&!NAME.has(r.n))}}
+    const gc=e.querySelector(".gd");if(gc&&gc!==a)gc.checked=!!r.gd;e.classList.toggle("gdone",!!r.gd);e.classList.toggle("hasg",!!r.g)})}
   oupd();
  }else{
   renderOrd();
@@ -396,9 +403,9 @@ function refreshO(){
 }
 function addRowToO(v,focus){
  const g=ogroups(day).find(z=>z.v===v);if(!g||g.rows.length>=30)return;
- let reset=false;if(g.x&&setDelivered(day,v,0))reset=true;
+ let reset=false;
  getOD(day).r.push(newOR(v,g.h));renderOrd();
- if(reset)$("#msg").textContent="Đơn vừa thêm dòng nên được đặt lại thành “Chưa giao”.";
+ if(reset)toast("Đơn có món mới nên mở lại thành “Chưa giao” (các món đã giao vẫn giữ dấu tick).");
  if(focus){const b=[...document.querySelectorAll("#oinvs .inv")].find(x=>x.dataset.v===v);const l=b.querySelectorAll(".r .n");l[l.length-1].focus()}
 }
 function copyPrevO(){
@@ -412,7 +419,7 @@ function copyPrevO(){
 }
 $("#ord").addEventListener("click",e=>{if(!e.target.closest("#otg"))return;const o=$("#otop");o.hidden=!o.hidden;ls.set("hd:otop",o.hidden?"0":"1");otgSync()});
 $("#ord").addEventListener("input",e=>{
- const t=e.target,box=t.closest(".inv");if(!box)return;
+ const t=e.target;if(t.type==="checkbox")return;const box=t.closest(".inv");if(!box)return;
  const g=ogroups(day).find(z=>z.v===box.dataset.v),f=t.className.split(" ")[0];if(!g)return;
  if(f==="h"&&t.value==="__new__"){
   const nm=(window.prompt("Tên đơn vị mới:")||"").trim();
@@ -421,8 +428,10 @@ $("#ord").addEventListener("input",e=>{
   renderOrd();return;
  }
  if(f==="h"){for(const r of g.rows){r.h=t.value;if(r.s||r.n||r.k)persistO(day,r)}}
- else{const rw=t.closest(".r"),r=g.rows.find(z=>z.id===rw.dataset.id);if(!r)return;r[f]=t.value;
-  if(f==="n")t.classList.toggle("off",!!t.value&&!NAME.has(t.value));persistO(day,r)}
+ else{const rw=t.closest(".r"),r=g.rows.find(z=>z.id===rw.dataset.id);if(!r)return;
+  if(f==="n"&&g.x&&!r.n.trim()&&t.value.trim()){reopenOrder(day,g);toast("Đơn có món mới nên mở lại thành “Chưa giao” (các món đã giao vẫn giữ dấu tick).")}
+  r[f]=t.value;
+  if(f==="n")t.classList.toggle("off",!!t.value&&!NAME.has(t.value));if(f==="g")rw.classList.toggle("hasg",!!t.value.trim());persistO(day,r)}
  oupd();
 });
 $("#ord").addEventListener("click",e=>{
@@ -439,16 +448,17 @@ $("#ord").addEventListener("click",e=>{
   else{t.dataset.arm="1";t.textContent="Bấm lại để xóa";setTimeout(()=>{t.dataset.arm="";t.textContent="Xóa đơn"},3000)}
  }else if(t.classList.contains("x")){
   const g=ogroups(day).find(z=>z.v===box.dataset.v),r=g.rows.find(z=>z.id===t.closest(".r").dataset.id);
-  const had=r.n||r.k,d0=day;dropO(r);let blank=null;if(g.rows.length===1){blank=newOR(g.v,g.h,g.x,g.t);o.r.push(blank)}renderOrd();
+  const had=r.n||r.k,d0=day;dropO(r);let blank=null;if(g.rows.length===1){blank=newOR(g.v,g.h,g.x,g.t);o.r.push(blank)}recalcOrder(day,g.v);renderOrd();
   if(had)toast("Đã xóa 1 dòng",()=>undoOrders(d0,[r],blank?[blank]:[]));
  }
 });
 $("#ord").addEventListener("keydown",e=>{
- if(e.key!=="Enter")return;const box=e.target.closest(".inv");if(!box)return;
+ if(e.key!=="Enter"||e.target.type==="checkbox")return;const box=e.target.closest(".inv");if(!box)return;
  const row=e.target.closest(".r"),c=e.target.className.split(" ")[0];
  if(!row){if(c==="h"){e.preventDefault();box.querySelector(".r .n").focus()}return}
  e.preventDefault();
  if(c==="n")row.querySelector(".k").focus();
+ else if(c==="k")row.querySelector(".g").focus();
  else{const nx=row.nextElementSibling;if(nx)nx.querySelector(".n").focus();else addRowToO(box.dataset.v,true)}
 });
 function setTab(t){
@@ -484,13 +494,13 @@ function sumDetail(){
 function ordText(g){
  const L=g.rows.filter(r=>r.n.trim());
  let t=`ĐƠN ĐẶT HÀNG - Ngày ${dayLabel()}\nNgười đặt: ${g.h||"(chưa ghi tên)"}\n`;
- for(const r of L)t+=`- ${r.n}: ${fk(num(r.k))} kg\n`;
+ for(const r of L)t+=`- ${r.n}: ${fk(num(r.k))} kg${r.g&&!r.gd?` (ghi chú: ${r.g})`:""}\n`;
  return t+`Tổng: ${fk(L.reduce((s,r)=>s+num(r.k),0))} kg`;
 }
 function ordDayText(){
  const G=ogroups(day).filter(hasN);if(!G.length)return"";
  let t=`ĐẶT HÀNG - Ngày ${dayLabel()}\n`;
- for(const g of G){t+=`\n${g.h||"(chưa ghi tên)"}:\n`;for(const r of g.rows)if(r.n.trim())t+=`- ${r.n}: ${fk(num(r.k))} kg\n`}
+ for(const g of G){t+=`\n${g.h||"(chưa ghi tên)"}:\n`;for(const r of g.rows)if(r.n.trim())t+=`- ${r.n}: ${fk(num(r.k))} kg${r.g&&!r.gd?` (ghi chú: ${r.g})`:""}\n`}
  return t.trimEnd();
 }
 function copyText(t){
@@ -510,7 +520,7 @@ function buildPV(){if(printOverride)return;
  }else{
   const G=ogroups(day).filter(hasN);
   for(const g of G){const L=g.rows.filter(r=>r.n.trim());
-   h+=`<div class="pb"><h3>Người đặt: ${esc(g.h||"(chưa ghi tên)")}</h3><table><tr><th>#</th><th>Loại</th><th class="n">Số kg</th></tr>${L.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="n">${fk(num(r.k))}</td></tr>`).join("")}<tr class="t"><td colspan="2">Tổng</td><td class="n">${fk(L.reduce((s,r)=>s+num(r.k),0))}</td></tr></table></div>`}
+   h+=`<div class="pb"><h3>Người đặt: ${esc(g.h||"(chưa ghi tên)")}</h3><table><tr><th>#</th><th>Loại</th><th class="n">Số kg</th><th>Ghi chú</th><th>Giao</th></tr>${L.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="n">${fk(num(r.k))}</td><td>${r.gd?"<s>"+esc(r.g||"")+"</s>":esc(r.g||"")}</td><td>${(r.dv||r.x)?"✓":""}</td></tr>`).join("")}<tr class="t"><td colspan="2">Tổng</td><td class="n">${fk(L.reduce((s,r)=>s+num(r.k),0))}</td><td colspan="2"></td></tr></table></div>`}
   if(G.length)h+=`<div class="pb"><h3>TỔNG HỢP HÀNG CẦN MUA</h3><table><tr><th>#</th><th>Loại</th><th>Ai đặt</th><th class="n">Số kg</th></tr>${sumDetail().map(([n,e],i)=>`<tr><td>${i+1}</td><td>${esc(n)}</td><td>${[...e.by].map(([h,k])=>esc(h)+": "+fk(k)+" kg").join("; ")}</td><td class="n">${fk(e.k)}</td></tr>`).join("")}<tr class="t"><td colspan="3">Tổng</td><td class="n">${fk(okg(day))}</td></tr></table></div>`;
   else h+="<p>Chưa có đơn nào.</p>";
  }
@@ -819,6 +829,38 @@ $("#dlist").addEventListener("click",e=>{
 });
 $("#dclose").addEventListener("click",()=>{$("#dm").hidden=true});
 $("#dm").addEventListener("click",e=>{if(e.target.id==="dm")$("#dm").hidden=true});
+/* ===== giao từng món + ghi chú ===== */
+function dvStat(g){const L=g.rows.filter(r=>r.n.trim());return{tot:L.length,done:L.filter(r=>r.dv||r.x).length}}
+function dvLabel(g){if(g.x)return"✓ Đã giao "+ftime(g.t);const s=dvStat(g);return s.done?`Giao dở ${s.done}/${s.tot}`:"Chưa giao"}
+function dvCls(g){if(g.x)return" on";return dvStat(g).done?" part":""}
+function reopenOrder(d,g){
+ for(const r of g.rows)if(r.n.trim())r.dv=1;
+ for(const z of g.rows){z.x=0;z.t="";if(z.s||z.n||z.k||z.g)persistO(d,z)}
+}
+function toggleItem(d,v,id,on){
+ const g=ogroups(d).find(z=>z.v===v);if(!g)return false;
+ const L=g.rows.filter(r=>r.n.trim());
+ if(g.x)for(const r of L)r.dv=1;
+ const r=g.rows.find(z=>z.id===id);if(!r)return false;
+ r.dv=on?1:0;r.dt=on?nowStr():"";
+ const all=L.length>0&&L.every(z=>z.dv),t=all?nowStr():"";
+ for(const z of g.rows){z.x=all?1:0;z.t=t;if(z.s||z.n||z.k||z.g)persistO(d,z)}
+ return true;
+}
+function recalcOrder(d,v){
+ const g=ogroups(d).find(z=>z.v===v);if(!g||g.x)return;
+ const L=g.rows.filter(r=>r.n.trim());
+ if(L.length&&L.every(z=>z.dv)){const t=nowStr();for(const z of g.rows){z.x=1;z.t=t;if(z.s||z.n||z.k||z.g)persistO(d,z)}}
+}
+$("#ord").addEventListener("change",e=>{
+ const t=e.target;if(!t.matches||!t.matches('input[type="checkbox"]'))return;
+ const box=t.closest(".inv"),rw=t.closest(".r");if(!box||!rw)return;
+ if(t.classList.contains("dc")){toggleItem(day,box.dataset.v,rw.dataset.id,t.checked);renderOrd()}
+ else if(t.classList.contains("gd")){
+  const g=ogroups(day).find(z=>z.v===box.dataset.v),r=g&&g.rows.find(z=>z.id===rw.dataset.id);if(!r)return;
+  r.gd=t.checked?1:0;rw.classList.toggle("gdone",t.checked);persistO(day,r);
+ }
+});
 function setMonth(v){
  hideToast();if(ym)saveCacheNow();ym=v;const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");day=ym===cur?n.getDate():1;
  data={};ord={};nameSet=new Set();loadCache();polling=false;renderCal();render();$("#st").textContent="Đang tải dữ liệu…";poll();
