@@ -345,7 +345,7 @@ function undeliveredList(){
 }
 function showPending(){
  pendList=undeliveredList();
- $("#pl").innerHTML=pendList.length?pendList.map((p,i)=>`<div class="pr" data-i="${i}"><span>${pad2(p.d)}/${p.m.slice(5)}${p.m.slice(0,4)!==String(new Date().getFullYear())?"/"+p.m.slice(0,4):""} · <b>${esc(p.h||"(chưa ghi tên)")}</b> · ${p.n} món · ${fk(p.k)} kg</span><button class="go">Mở</button>${p.local?'<button class="ok">Đã giao</button>':""}</div>`).join(""):'<p class="note">Không có đơn nào chưa giao ✓</p>';
+ $("#pl").innerHTML=pendList.length?pendList.map((p,i)=>`<div class="pr" data-i="${i}"><span>${pad2(p.d)}/${p.m.slice(5)}${p.m.slice(0,4)!==String(new Date().getFullYear())?"/"+p.m.slice(0,4):""} · <b>${esc(p.h||"(chưa ghi tên)")}</b> · ${p.n} món</span><button class="go">Mở</button>${p.local?'<button class="ok">Đã giao</button>':""}</div>`).join(""):'<p class="note">Không có đơn nào chưa giao ✓</p>';
  const no=pendList.filter(p=>isOld(p.m,p.d)).length,pa=$("#pall");
  pa.hidden=!no;pa.dataset.arm="";pa.textContent=`Đánh dấu đã giao tất cả đơn cũ (${no})`;
  $("#pm").hidden=false;
